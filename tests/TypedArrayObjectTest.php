@@ -1,4 +1,5 @@
 <?php
+
 namespace Raulnet\Typed\Tests;
 
 use ArrayObject;
@@ -10,6 +11,7 @@ use TypeError;
 
 class TypedArrayObjectTest extends TestCase
 {
+    use Util;
     public function testConstructWithStringType(): void
     {
         $array = new TypedArrayObject('string', ['hello', 'world']);
@@ -65,13 +67,13 @@ class TypedArrayObjectTest extends TestCase
     public function testConstructThrowsOnWrongScalarInData(): void
     {
         $this->expectException(TypeError::class);
-        new TypedArrayObject('string', [1]);
+        new TypedArrayObject('string', [$this->getRandomTypedValue(excludedType: 'string')]);
     }
 
     public function testConstructThrowsOnWrongClassInData(): void
     {
         $this->expectException(TypeError::class);
-        new TypedArrayObject(stdClass::class, ['not an object']);
+        new TypedArrayObject(stdClass::class, [$this->getRandomTypedValue(excludedType: 'object')]);
     }
 
     public function testAppendValidValue(): void
@@ -85,7 +87,7 @@ class TypedArrayObjectTest extends TestCase
     {
         $array = new TypedArrayObject('int');
         $this->expectException(TypeError::class);
-        $array->append('string');
+        $array->append($this->getRandomTypedValue(excludedType: 'int'));
     }
 
     public function testOffsetSetValidValue(): void
@@ -99,7 +101,7 @@ class TypedArrayObjectTest extends TestCase
     {
         $array = new TypedArrayObject('string');
         $this->expectException(TypeError::class);
-        $array['key'] = 123;
+        $array['key'] = $this->getRandomTypedValue(excludedType: 'string');
     }
 
     public function testOffsetSetWithNumericKey(): void
@@ -133,7 +135,7 @@ class TypedArrayObjectTest extends TestCase
         $this->assertCount(3, $strings);
 
         $this->expectException(TypeError::class);
-        $strings->append(123);
+        $strings->append($this->getRandomTypedValue(excludedType: 'string'));
     }
 
     public function testReadmeScalarIntOffsetSetExample(): void
@@ -143,7 +145,7 @@ class TypedArrayObjectTest extends TestCase
         $this->assertCount(4, $ints);
 
         $this->expectException(TypeError::class);
-        $ints[] = 'a';
+        $ints[] = $this->getRandomTypedValue(excludedType: 'int');
     }
 
     public function testReadmeDateTimeImmutableExample(): void
@@ -153,7 +155,7 @@ class TypedArrayObjectTest extends TestCase
         $this->assertCount(1, $dates);
 
         $this->expectException(TypeError::class);
-        $dates->append('not a date');
+        $dates->append($this->getRandomTypedValue(excludedType: 'object'));
     }
 
     public function testReadmeExtendingTypedArrayObjectExample(): void
@@ -174,17 +176,19 @@ class TypedArrayObjectTest extends TestCase
     public function testReadmeCustomAppendBehaviorExample(): void
     {
         // Mirrors the ArrayResource example from README
-        $resourceClass = new class(0, '') {
+        $resourceClass = new class (0, '') {
             public function __construct(public int $id, public string $name) {}
         };
         $className = get_class($resourceClass);
 
-        $array = new class($className) extends TypedArrayObject {
-            public function __construct(string $type) {
+        $array = new class ($className) extends TypedArrayObject {
+            public function __construct(string $type)
+            {
                 parent::__construct($type);
             }
-            public function append(mixed $value): void {
-                $this->offsetSet($value->id, $value);
+            public function append(mixed $value): void
+            {
+                $this->offsetSet($value->id, $value); // @phpstan-ignore property.nonObject
             }
         };
 

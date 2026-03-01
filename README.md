@@ -118,6 +118,52 @@ $array[147] = new Resource(3, 'yolo');
 // $array[148] => Resource(id: 148, name: 'yolo')
 ```
 
+### Built-in Typed Array Classes
+
+For convenience, the library provides ready-to-use typed array classes for common types. These classes extend `TypedArrayObject` so you don't need to specify the type manually:
+
+| Class | Accepted type |
+|-------|--------------|
+| `StringArray` | `string` |
+| `IntArray` | `int` |
+| `FloatArray` | `float` |
+| `BoolArray` | `bool` |
+| `CallableArray` | `callable` |
+| `IterableArray` | `iterable` |
+
+```php
+use Raulnet\Typed\StringArray;
+use Raulnet\Typed\IntArray;
+use Raulnet\Typed\FloatArray;
+use Raulnet\Typed\BoolArray;
+use Raulnet\Typed\CallableArray;
+use Raulnet\Typed\IterableArray;
+
+$strings = new StringArray(['hello', 'world']);
+$strings->append('foo'); // OK
+$strings->append(123);   // Throws TypeError
+
+$ints = new IntArray([1, 2, 3]);
+$ints[] = 4;   // OK
+$ints[] = 'a'; // Throws TypeError
+
+$floats = new FloatArray([1.1, 2.2]);
+$floats->append(3.3); // OK
+
+$bools = new BoolArray([true, false]);
+$bools->append(true); // OK
+
+$callables = new CallableArray([strlen(...), strtoupper(...)]);
+$callables[] = fn() => 'foo'; // OK
+$callables->append(fn () => 'ok'); // OK
+$callables->append('not callable');  // Throws TypeError
+
+$iterables = new IterableArray([[1, 2], new \ArrayIterator([3])]);
+$iterables[] = [7, 8]; // OK
+$iterables->append([4, 5]); // OK
+$iterables->append('nope'); // Throws TypeError
+```
+
 ### Supported scalar types
 
 - `string`
