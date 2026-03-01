@@ -38,6 +38,84 @@ $dates->append(new \DateTimeImmutable()); // OK
 $dates->append('not a date');             // Throws TypeError
 ```
 
+### Extending TypedArrayObject
+
+You can create a dedicated typed collection by extending `TypedArrayObject`:
+
+```php
+use Raulnet\Typed\TypedArrayObject;
+
+class Entity {
+    public function __construct(
+        public string $name
+    ) {
+    }
+}
+
+/**
+ * @extends TypedArrayObject<Entity>
+ */
+class ArrayEntity extends TypedArrayObject
+{
+    public function __construct(
+        array $items = [],
+        int $flags = 0,
+        string $iteratorClass = 'ArrayIterator',
+    ) {
+        parent::__construct(Entity::class, $items, $flags, $iteratorClass);
+    }
+}
+
+$array = new ArrayEntity([new Entity('foo'), new Entity('bar')]);
+$array[] = new Entity('baz'); // OK
+$array->append('not an entity');   // Throws TypeError
+```
+
+### Extending with custom `append` behavior
+
+You can override the `append` method to implement custom behavior, such as using a property as the array key:
+
+```php
+use Raulnet\Typed\TypedArrayObject;
+
+class Resource {
+    public function __construct(
+        public int $id,
+        public string $name,
+    ) {
+    }
+}
+
+/**
+ * @extends TypedArrayObject<Resource>
+ * @iterator ArrayIterator<Resource>
+ */
+class ArrayResource extends TypedArrayObject
+{
+    public function __construct(
+        array $items = [],
+        int $flags = 0,
+        string $iteratorClass = 'ArrayIterator',
+    ) {
+        parent::__construct(Resource::class, $items, $flags, $iteratorClass);
+    }
+
+    /**
+     * @param mixed|Resource $value
+     */
+    public function append(mixed $value): void
+    {
+        $this->offsetSet($value->id, $value);
+    }
+}
+
+$array = new ArrayResource();
+$array->append(new Resource(1, 'foo'));
+$array->append(new Resource(2, 'bar'));
+// $array[1] => Resource(id: 1, name: 'foo')
+// $array[2] => Resource(id: 2, name: 'bar')
+```
+
 ### Supported scalar types
 
 - `string`
