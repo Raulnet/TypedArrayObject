@@ -123,4 +123,84 @@ class TypedArrayObjectTest extends TestCase
         $array->append($child);
         $this->assertCount(1, $array);
     }
+
+    // README examples
+
+    public function testReadmeScalarStringExample(): void
+    {
+        $strings = new TypedArrayObject('string', ['hello', 'world']);
+        $strings->append('foo');
+        $this->assertCount(3, $strings);
+
+        $this->expectException(TypeError::class);
+        $strings->append(123);
+    }
+
+    public function testReadmeScalarIntOffsetSetExample(): void
+    {
+        $ints = new TypedArrayObject('int', [1, 2, 3]);
+        $ints[] = 4;
+        $this->assertCount(4, $ints);
+
+        $this->expectException(TypeError::class);
+        $ints[] = 'a';
+    }
+
+    public function testReadmeDateTimeImmutableExample(): void
+    {
+        $dates = new TypedArrayObject(\DateTimeImmutable::class);
+        $dates->append(new \DateTimeImmutable());
+        $this->assertCount(1, $dates);
+
+        $this->expectException(TypeError::class);
+        $dates->append('not a date');
+    }
+
+    public function testReadmeExtendingTypedArrayObjectExample(): void
+    {
+        $array = new TypedArrayObject(\DateTimeImmutable::class, [
+            new \DateTimeImmutable('2020-01-01'),
+            new \DateTimeImmutable('2021-01-01'),
+        ]);
+        $this->assertCount(2, $array);
+
+        $array[] = new \DateTimeImmutable('2022-01-01');
+        $this->assertCount(3, $array);
+
+        $this->expectException(TypeError::class);
+        $array->append(new stdClass()); // not a DateTimeImmutable
+    }
+
+    public function testReadmeCustomAppendBehaviorExample(): void
+    {
+        // Mirrors the ArrayResource example from README
+        $resourceClass = new class(0, '') {
+            public function __construct(public int $id, public string $name) {}
+        };
+        $className = get_class($resourceClass);
+
+        $array = new class($className) extends TypedArrayObject {
+            public function __construct(string $type) {
+                parent::__construct($type);
+            }
+            public function append(mixed $value): void {
+                $this->offsetSet($value->id, $value);
+            }
+        };
+
+        $r1 = new $className(1, 'foo');
+        $r2 = new $className(2, 'bar');
+        $r3 = new $className(3, 'yolo');
+
+        $array->append($r1);
+        $array->append($r2);
+        $array[147] = $r3;
+
+        $this->assertSame($r1, $array[1]);
+        $this->assertSame($r2, $array[2]);
+        $this->assertSame($r3, $array[147]);
+
+        $this->expectException(TypeError::class);
+        $array[] = new stdClass(); // Not allowed
+    }
 }

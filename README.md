@@ -110,10 +110,12 @@ class ArrayResource extends TypedArrayObject
 }
 
 $array = new ArrayResource();
-$array->append(new Resource(1, 'foo'));
+$array[] = new Resource(1, 'foo');
 $array->append(new Resource(2, 'bar'));
+$array[147] = new Resource(3, 'yolo');  
 // $array[1] => Resource(id: 1, name: 'foo')
 // $array[2] => Resource(id: 2, name: 'bar')
+// $array[148] => Resource(id: 148, name: 'yolo')
 ```
 
 ### Supported scalar types
